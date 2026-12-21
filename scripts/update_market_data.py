@@ -38,8 +38,11 @@ def number(value: str, *, market_cap: bool = False) -> float:
         if suffix:
             amount *= {"T": 1000, "B": 1, "M": 0.001, "K": 0.000001}.get(suffix, 1)
         elif amount >= 1_000_000_000:
-            # Some CSV exports store market cap as full USD instead of a T/B suffix.
+            # Large unsuffixed values in the export are full USD.
             amount /= 1_000_000_000
+        elif amount >= 1_000_000:
+            # Smaller unsuffixed values in this export are in thousands of USD.
+            amount /= 1_000_000
     elif suffix == "T":
         amount *= 1000
     return amount
@@ -153,7 +156,6 @@ def main() -> None:
         if company is None:
             continue
         company["cap"] = source["cap"]
-        company["country"] = normalize_country(source["country"], company["country"])
         if source["change"] is not None:
             company["change"] = source["change"]
         updated.add(company["ticker"])
