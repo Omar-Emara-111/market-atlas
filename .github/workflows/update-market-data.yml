@@ -23,6 +23,9 @@ concurrency:
 jobs:
   refresh-and-deploy:
     runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Check out the site
         uses: actions/checkout@v4
@@ -44,4 +47,5 @@ jobs:
           path: .
 
       - name: Publish the site
+        id: deployment
         uses: actions/deploy-pages@v4
