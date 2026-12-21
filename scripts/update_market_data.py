@@ -35,7 +35,11 @@ def number(value: str, *, market_cap: bool = False) -> float:
     amount = float(re.search(r"[-+]?\d+(?:\.\d+)?", match.group(0)).group(0))
     suffix = (match.group(1) or "").upper()
     if market_cap:
-        amount *= {"T": 1000, "B": 1, "M": 0.001, "K": 0.000001, "": 1}.get(suffix, 1)
+        if suffix:
+            amount *= {"T": 1000, "B": 1, "M": 0.001, "K": 0.000001}.get(suffix, 1)
+        elif amount >= 1_000_000_000:
+            # Some CSV exports store market cap as full USD instead of a T/B suffix.
+            amount /= 1_000_000_000
     elif suffix == "T":
         amount *= 1000
     return amount
