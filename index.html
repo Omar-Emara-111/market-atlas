@@ -60,6 +60,63 @@
     #market-cursor.visible{opacity:1}
     @media(prefers-reduced-motion:reduce){#market-cursor,#cursor-glow{transition:none}}
   .ambient{z-index:0;background:none}.ambient:before,.ambient-glow,.ambient-streak,.ambient-dot,#cursor-glow,#market-cursor{display:none!important;animation:none!important}.ambient #starfield{position:absolute;inset:0;width:100%;height:100%;opacity:1}
+  @media(max-width:600px){
+    .topbar{margin-bottom:20px}
+    .hero{gap:14px;margin-bottom:14px}
+    .hero-main{min-height:0;padding:24px 18px;border-radius:20px}
+    .hero-side{min-height:165px;padding:18px;border-radius:20px}
+    h1{font-size:clamp(23px,6.2vw,28px);letter-spacing:-.35px}
+    .hero p{font-size:12px;line-height:1.7}
+    .stats{gap:8px;margin-bottom:16px}
+    .stat{min-height:68px;padding:11px 10px;border-radius:14px;gap:6px}
+    .stat-label{font-size:10px;line-height:1.35}
+    .stat-icon{width:30px;height:30px;flex:0 0 30px;font-size:14px}
+    .sectionhead{gap:10px;padding:11px;border-radius:14px;margin:18px 0 10px}
+    .sectionhead h2{font-size:18px}
+    .sectionhead p{font-size:11px;line-height:1.5}
+    .controls{gap:7px}
+    .search input,.select{min-height:42px;font-size:11px}
+    .tablebox{border-radius:15px}
+    .table-scroll{overflow:visible}
+    .table-scroll table{display:block;width:100%;min-width:0}
+    .table-scroll thead{display:none}
+    .table-scroll tbody{display:block;width:100%}
+    .table-scroll tbody tr{display:grid;grid-template-columns:26px minmax(0,1fr) minmax(0,1fr) 18px;grid-template-areas:"rank company cap open" "rank country sector change";align-items:center;gap:9px 7px;padding:12px 9px;border-top:1px solid #1d2a3d}
+    .table-scroll tbody td{display:block;min-width:0;padding:0;border:0;white-space:normal;font-size:10px}
+    .table-scroll tbody td:nth-child(1){grid-area:rank;align-self:center}
+    .table-scroll tbody td:nth-child(2){grid-area:company}
+    .table-scroll tbody td:nth-child(3){grid-area:cap;text-align:end;white-space:nowrap}
+    .table-scroll tbody td:nth-child(4){grid-area:country;overflow-wrap:anywhere}
+    .table-scroll tbody td:nth-child(5){grid-area:sector;overflow-wrap:anywhere}
+    .table-scroll tbody td:nth-child(6){grid-area:change;text-align:end;white-space:nowrap}
+    .table-scroll tbody td:nth-child(7){grid-area:open;text-align:end}
+    .company{min-width:0;gap:7px}
+    .avatar{width:30px;height:30px;flex:0 0 30px;border-radius:9px}
+    .company-meta{min-width:0}
+    .cname{display:block;white-space:normal;overflow-wrap:anywhere;font-size:11px}
+    .ticker{font-size:10px}
+    .table-scroll tbody td:nth-child(4)::before,.table-scroll tbody td:nth-child(5)::before{display:block;margin-bottom:2px;color:#71839b;font-size:8px;letter-spacing:.25px}
+    [lang="ar"] .table-scroll tbody td:nth-child(4)::before{content:"الدولة"}
+    [lang="ar"] .table-scroll tbody td:nth-child(5)::before{content:"القطاع"}
+    [lang="en"] .table-scroll tbody td:nth-child(4)::before{content:"COUNTRY"}
+    [lang="en"] .table-scroll tbody td:nth-child(5)::before{content:"SECTOR"}
+    .pagination{flex-direction:column;align-items:center;gap:9px;padding:11px 8px;text-align:center}
+    #range{width:auto;max-width:100%;white-space:normal;text-align:center}
+    .pages{width:100%;flex-wrap:wrap;justify-content:center;gap:5px}
+    .pagebtn{min-width:29px;height:29px}
+    .note{align-items:flex-start;flex-wrap:wrap;line-height:1.5}
+    .footer{gap:8px;flex-wrap:wrap;line-height:1.5}
+  }
+  @media(max-width:360px){
+    .wrap{padding:12px 10px 36px}
+    .hero-main{padding:21px 15px}
+    .stats{gap:6px}
+    .stat{padding:10px 8px}
+    .table-scroll tbody tr{grid-template-columns:22px minmax(0,1fr) minmax(0,1fr) 14px;gap:8px 5px;padding-inline:7px}
+    .company{gap:5px}
+    .avatar{width:27px;height:27px;flex-basis:27px}
+    .pagebtn{min-width:27px}
+  }
 </style>
 </head>
 <body><div class="ambient" aria-hidden="true"><canvas id="starfield"></canvas></div><div class="wrap">
