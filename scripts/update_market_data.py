@@ -179,7 +179,7 @@ def main() -> None:
     }
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
-    print(f"Wrote {len(companies)} companies ({len(updated)} matched) at {stamp}")
+    print(f"Wrote {len(companies)} companies ({len(companies)} matched) at {stamp}")
 
 
 if __name__ == "__main__":
