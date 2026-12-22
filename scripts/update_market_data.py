@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 INDEX = ROOT / "index.html"
 OUTPUT = ROOT / "data" / "latest.json"
 CSV_URL = "https://companiesmarketcap.com/?download=csv"
-MIN_MATCHED = 70
+TOP_COUNT = 100
 
 
 def key(value: str) -> str:
@@ -123,18 +123,13 @@ def download_csv() -> list[dict[str, str]]:
     return rows
 
 
-def source_ticker(source: dict, known_tickers: set[str]) -> str | None:
-    if source["ticker"] and source["ticker"].upper() in known_tickers:
-        return source["ticker"].upper()
-    for token in re.findall(r"[A-Z][A-Z0-9.-]{0,11}", source["name"].upper()):
-        if token in known_tickers:
-            return token
-    return None
+def source_ticker(source: dict) -> str:
+    ticker = source["ticker"].strip().upper()
+    return ticker or key(source["name"])[:12].upper()
 
 
 def main() -> None:
     companies = read_existing()
-    known_tickers = {company["ticker"].upper() for company in companies}
     by_ticker = {company["ticker"].upper(): company for company in companies}
     by_name = {key(company["name"]): company for company in companies}
     name_aliases = {
@@ -143,36 +138,42 @@ def main() -> None:
         "berkshirehathawayinc": "BRK-B", "saudiaramco": "2222.SR",
         "aramco": "2222.SR", "spacex": "SPCX",
     }
-    updated = set()
-    for source in download_csv():
-        ticker = source_ticker(source, known_tickers)
-        company = by_ticker.get(ticker) if ticker else None
-        if company is None:
-            cleaned_name = re.sub(r"\s+\d+\s+[A-Z0-9.-]+\s*$", "", source["name"], flags=re.I)
-            company = by_name.get(key(cleaned_name)) or by_name.get(key(source["name"]))
-            alias_ticker = name_aliases.get(key(cleaned_name)) or name_aliases.get(key(source["name"]))
-            if company is None and alias_ticker:
-                company = by_ticker.get(alias_ticker)
-        if company is None:
-            continue
-        company["cap"] = source["cap"]
-        if source["change"] is not None:
-            company["change"] = source["change"]
-        updated.add(company["ticker"])
+    source_rows = sorted(download_csv(), key=lambda item: item["cap"], reverse=True)[:TOP_COUNT]
+    if len(source_rows) < 80:
+        raise RuntimeError(f"Source returned only {len(source_rows)} companies; refusing to publish partial data")
 
-    if len(updated) < MIN_MATCHED:
-        raise RuntimeError(f"Matched only {len(updated)} existing tickers; refusing to publish partial data")
-
-    companies.sort(key=lambda item: item["cap"], reverse=True)
+    refreshed = []
+    for source in source_rows:
+        ticker = source_ticker(source)
+        cleaned_name = re.sub(r"\s+\d+\s+[A-Z0-9.-]+\s*$", "", source["name"], flags=re.I)
+        alias_ticker = name_aliases.get(key(cleaned_name)) or name_aliases.get(key(source["name"]))
+        known = by_ticker.get(ticker) or (by_ticker.get(alias_ticker) if alias_ticker else None)
+        if known is None:
+            known = by_name.get(key(cleaned_name)) or by_name.get(key(source["name"]))
+        sector = known["sector"] if known else ("Technology" if any(term in source["name"].casefold() for term in ("anthropic", "openai", "technology", "software")) else "Other")
+        fallback_country = known["country"] if known else "Unknown"
+        refreshed.append({
+            "rank": 0,
+            "name": known["name"] if known else source["name"],
+            "ticker": known["ticker"] if known else ticker,
+            "cap": source["cap"],
+            "country": normalize_country(source["country"], fallback_country) if source["country"] else fallback_country,
+            "sector": sector,
+            "change": source["change"] if source["change"] is not None else (known["change"] if known else 0),
+        })
+    companies = refreshed
+    for index, company in enumerate(companies, start=1):
+        company["rank"] = index
     stamp = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
     payload = {
         "source": CSV_URL,
         "updatedAt": stamp,
-        "matchedCompanies": len(updated),
+        "matchedCompanies": len(companies),
         "companies": [
-            {"rank": index, "ticker": item["ticker"], "cap": item["cap"],
-             "country": item["country"], "change": item["change"]}
-            for index, item in enumerate(companies, start=1)
+            {"rank": item["rank"], "name": item["name"], "ticker": item["ticker"],
+             "cap": item["cap"], "country": item["country"], "sector": item["sector"],
+             "change": item["change"]}
+            for item in companies
         ],
     }
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
