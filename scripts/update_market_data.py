@@ -38,14 +38,8 @@ def number(value: str, *, market_cap: bool = False) -> float:
     if market_cap:
         if suffix:
             amount *= {"T": 1000, "B": 1, "M": 0.001, "K": 0.000001}.get(suffix, 1)
-        elif amount >= 1_000_000_000:
-            # Large unsuffixed values in the export are full USD.
-            amount /= 1_000_000_000
-        elif amount >= 1_000_000:
-            # Smaller unsuffixed values in this export are in thousands of USD.
-            amount /= 1_000_000
         else:
-            # Very small unsuffixed values are raw USD, not billions.
+            # Unsuffixed market-cap values in this export are full USD.
             amount /= 1_000_000_000
     elif suffix == "T":
         amount *= 1000
@@ -191,3 +185,4 @@ if __name__ == "__main__":
     except Exception as error:
         print(f"Market data update failed: {error}", file=sys.stderr)
         raise
+
