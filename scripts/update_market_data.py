@@ -19,6 +19,7 @@ INDEX = ROOT / "index.html"
 OUTPUT = ROOT / "data" / "latest.json"
 CSV_URL = "https://companiesmarketcap.com/?download=csv"
 TOP_COUNT = 100
+MIN_SOURCE_ROWS = 80
 
 
 def key(value: str) -> str:
@@ -118,7 +119,7 @@ def download_csv() -> list[dict[str, str]]:
             "country": (row.get(country_col) or "").strip() if country_col else "",
             "change": number(row[change_col]) if change_col and row.get(change_col) else None,
         })
-    if len(rows) < MIN_MATCHED:
+    if len(rows) < MIN_SOURCE_ROWS:
         raise RuntimeError(f"CSV export contained only {len(rows)} usable companies")
     return rows
 
