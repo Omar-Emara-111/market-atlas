@@ -44,6 +44,9 @@ def number(value: str, *, market_cap: bool = False) -> float:
         elif amount >= 1_000_000:
             # Smaller unsuffixed values in this export are in thousands of USD.
             amount /= 1_000_000
+        else:
+            # Very small unsuffixed values are raw USD, not billions.
+            amount /= 1_000_000_000
     elif suffix == "T":
         amount *= 1000
     return amount
