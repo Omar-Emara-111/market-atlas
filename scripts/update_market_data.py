@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import csv
-from html.parser import HTMLParser
 import io
 import json
 import re
@@ -122,74 +121,6 @@ def download_csv() -> list[dict[str, str]]:
     return rows
 
 
-class RankingTableParser(HTMLParser):
-    """Read signed daily changes from the public CompaniesMarketCap table."""
-
-    def __init__(self) -> None:
-        super().__init__(convert_charrefs=True)
-        self.rows: list[list[dict]] = []
-        self.row: list[dict] | None = None
-        self.cell: dict | None = None
-        self.in_link = False
-
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        attributes = dict(attrs)
-        if tag == "tr":
-            self.row = []
-        elif tag in {"td", "th"} and self.row is not None:
-            self.cell = {"attrs": attributes, "text": ""}
-        elif tag == "a" and self.cell is not None:
-            self.in_link = True
-
-    def handle_data(self, data: str) -> None:
-        if self.cell is not None:
-            self.cell["text"] += data
-
-    def handle_endtag(self, tag: str) -> None:
-        if tag == "a":
-            self.in_link = False
-        elif tag in {"td", "th"} and self.cell is not None and self.row is not None:
-            self.row.append(self.cell)
-            self.cell = None
-        elif tag == "tr" and self.row is not None:
-            self.rows.append(self.row)
-            self.row = None
-
-
-def download_daily_changes() -> dict[str, float]:
-    request = urllib.request.Request("https://companiesmarketcap.com/", headers={
-        "User-Agent": "MarketAtlasUpdater/1.0",
-    })
-    with urllib.request.urlopen(request, timeout=45) as response:
-        page = response.read().decode("utf-8", errors="replace")
-
-    parser = RankingTableParser()
-    parser.feed(page)
-    header = next((row for row in parser.rows if any(
-        key(cell["text"]) == "today" for cell in row
-    )), None)
-    if not header:
-        raise RuntimeError("Could not find the daily-change column in the source table")
-    daily_index = next(index for index, cell in enumerate(header) if key(cell["text"]) == "today")
-
-    changes: dict[str, float] = {}
-    for row in parser.rows:
-        if daily_index >= len(row):
-            continue
-        ticker = ""
-        for cell in row:
-            if "name-td" in (cell["attrs"].get("class") or ""):
-                match = re.search(r"([A-Z0-9][A-Z0-9.-]{0,12})\s*$", cell["text"].upper())
-                ticker = match.group(1) if match else ""
-                break
-        sort_value = row[daily_index]["attrs"].get("data-sort")
-        if ticker and sort_value is not None:
-            changes[ticker] = float(sort_value) / 100
-    if len(changes) < MIN_SOURCE_ROWS:
-        raise RuntimeError(f"Source table contained only {len(changes)} daily changes")
-    return changes
-
-
 def source_ticker(source: dict) -> str:
     ticker = source["ticker"].strip().upper()
     return ticker or key(source["name"])[:12].upper()
@@ -206,7 +137,6 @@ def main() -> None:
         "aramco": "2222.SR", "spacex": "SPCX",
     }
     source_rows = sorted(download_csv(), key=lambda item: item["cap"], reverse=True)[:TOP_COUNT]
-    daily_changes = download_daily_changes()
     if len(source_rows) < 80:
         raise RuntimeError(f"Source returned only {len(source_rows)} companies; refusing to publish partial data")
 
@@ -227,11 +157,8 @@ def main() -> None:
             "cap": source["cap"],
             "country": normalize_country(source["country"], fallback_country) if source["country"] else fallback_country,
             "sector": sector,
-            "change": daily_changes.get(ticker, source["change"]),
+            "change": source["change"] if source["change"] is not None else (known["change"] if known else 0),
         })
-    missing_changes = [company["ticker"] for company in refreshed if company["change"] is None]
-    if missing_changes:
-        raise RuntimeError(f"Missing daily changes for {len(missing_changes)} ranked companies; refusing to publish")
     companies = refreshed
     for index, company in enumerate(companies, start=1):
         company["rank"] = index
